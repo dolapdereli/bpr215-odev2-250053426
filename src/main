@@ -1,0 +1,138 @@
+import java.util.Arrays;
+
+public class Main {
+    public static void main(String[] args) {
+        // Kendi bilgilerinle güncelle
+        String studentName = "samet eren gürpınar";
+        long studentId = 250053426;
+
+        // 1. Başlık satırı
+        System.out.println("BPR215 Ödev 2 | " + studentName + " | " + studentId);
+        System.out.println("--------------------------------------------------");
+
+        // 2. 1.000 koşucu üretimi ve özyinelemeli metotlar
+        Runner[] runners = RunnerGenerator.generate(1000, studentId);
+        System.out.println("İlk 5 Koşucu:");
+        for (int i = 0; i < 5; i++) {
+            System.out.println("  " + runners[i]);
+        }
+
+        long totalDuration = SearchTools.totalSeconds(runners, 0);
+        long averageDuration = totalDuration / runners.length;
+        Runner fastestRunner = SearchTools.fastest(runners, 0);
+        int alanyaCount = SearchTools.countByCity(runners, 0, "Alanya");
+
+        System.out.println("\nÖzyineleme Sonuçları:");
+        System.out.println("Toplam süre (sn): " + totalDuration);
+        System.out.println("Ortalama süre (sn): " + averageDuration);
+        System.out.println("En hızlı koşucu: " + fastestRunner);
+        System.out.println("Alanya'dan katılan koşucu sayısı: " + alanyaCount);
+
+        // 3. Arama deneyleri
+        System.out.println("\nArama Deneyleri:");
+        int existingBib = runners[500].getBibNumber();
+        SearchTools.inspectedCount = 0;
+        int foundBibIndex = SearchTools.binarySearchByBib(runners, existingBib, 0, runners.length - 1);
+        System.out.println("Var olan göğüs no (" + existingBib + ") -> İndeks: " + foundBibIndex
+                + ", Bakılan eleman: " + SearchTools.inspectedCount);
+
+        int missingBib = 9999;
+        SearchTools.inspectedCount = 0;
+        int missingBibIndex = SearchTools.binarySearchByBib(runners, missingBib, 0, runners.length - 1);
+        System.out.println("Var olmayan göğüs no (" + missingBib + ") -> İndeks: " + missingBibIndex
+                + ", Bakılan eleman: " + SearchTools.inspectedCount);
+
+        String lastRunnerName = runners[runners.length - 1].getName();
+        SearchTools.inspectedCount = 0;
+        int foundNameIndex = SearchTools.linearSearchByName(runners, lastRunnerName);
+        System.out.println("Son koşucunun adı (" + lastRunnerName + ") -> İndeks: " + foundNameIndex
+                + ", Bakılan eleman: " + SearchTools.inspectedCount);
+
+        String missingName = "Ali Veli";
+        SearchTools.inspectedCount = 0;
+        int missingNameIndex = SearchTools.linearSearchByName(runners, missingName);
+        System.out.println("Var olmayan ad (" + missingName + ") -> İndeks: " + missingNameIndex
+                + ", Bakılan eleman: " + SearchTools.inspectedCount);
+
+        // 4. Sıralama deneyi
+        System.out.println("\nSıralama Deneyi:");
+        System.out.println("Boyut\tAlgoritma\tKarşılaştırma\tSüre (ms)\tDoğrulama");
+        int[] sizes = {100, 1000, 10000};
+
+        for (int size : sizes) {
+            Runner[] baseData = RunnerGenerator.generate(size, studentId);
+            Runner[] expected = baseData.clone();
+            Arrays.sort(expected);
+
+            // Selection Sort
+            Runner[] selectionCopy = baseData.clone();
+            Sorter.comparisonCount = 0;
+            long start = System.nanoTime();
+            Sorter.selectionSort(selectionCopy);
+            double selectionMs = (System.nanoTime() - start) / 1_000_000.0;
+            String selectionCheck = isSameDurationOrder(selectionCopy, expected) ? "doğru" : "hatalı";
+            System.out.printf("%d\tSelectionSort\t%d\t%.3f\t%s%n",
+                    size, Sorter.comparisonCount, selectionMs, selectionCheck);
+
+            // Insertion Sort
+            Runner[] insertionCopy = baseData.clone();
+            Sorter.comparisonCount = 0;
+            start = System.nanoTime();
+            Sorter.insertionSort(insertionCopy);
+            double insertionMs = (System.nanoTime() - start) / 1_000_000.0;
+            String insertionCheck = isSameDurationOrder(insertionCopy, expected) ? "doğru" : "hatalı";
+            System.out.printf("%d\tInsertionSort\t%d\t%.3f\t%s%n",
+                    size, Sorter.comparisonCount, insertionMs, insertionCheck);
+
+            // Merge Sort
+            Runner[] mergeCopy = baseData.clone();
+            Sorter.comparisonCount = 0;
+            start = System.nanoTime();
+            Runner[] mergeSorted = Sorter.mergeSort(mergeCopy);
+            double mergeMs = (System.nanoTime() - start) / 1_000_000.0;
+            String mergeCheck = isSameDurationOrder(mergeSorted, expected) ? "doğru" : "hatalı";
+            System.out.printf("%d\tMergeSort\t%d\t%.3f\t%s%n",
+                    size, Sorter.comparisonCount, mergeMs, mergeCheck);
+        }
+
+        // 5. Kararlılık deneyi
+        System.out.println("\nKararlılık Deneyi:");
+        Runner[] stabilitySample = {
+                new Runner(1001, "Ali", "Alanya", 12000),
+                new Runner(1002, "Banu", "Konya", 11000),
+                new Runner(1003, "Cem", "Alanya", 12000),
+                new Runner(1004, "Duru", "İzmir", 10500),
+                new Runner(1005, "Eda", "Antalya", 11000),
+                new Runner(1006, "Fatih", "Ankara", 12000),
+                new Runner(1007, "Gül", "Manavgat", 10500),
+                new Runner(1008, "Hakan", "Alanya", 11000)
+        };
+
+        Runner[] stabilitySelection = stabilitySample.clone();
+        Sorter.selectionSort(stabilitySelection);
+        System.out.println("Selection Sort Sonucu:");
+        for (Runner r : stabilitySelection) {
+            System.out.println("  " + r);
+        }
+
+        Runner[] stabilityInsertion = stabilitySample.clone();
+        Sorter.insertionSort(stabilityInsertion);
+        System.out.println("Insertion Sort Sonucu:");
+        for (Runner r : stabilityInsertion) {
+            System.out.println("  " + r);
+        }
+
+    }
+
+    private static boolean isSameDurationOrder(Runner[] actual, Runner[] expected) {
+        if (actual.length != expected.length) {
+            return false;
+        }
+        for (int i = 0; i < actual.length; i++) {
+            if (actual[i].getFinishSeconds() != expected[i].getFinishSeconds()) {
+                return false;
+            }
+        }
+        return true;
+    }
+}
